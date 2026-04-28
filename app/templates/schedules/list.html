@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}调度管理 - 车辆监控系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-6">
+                <i class="bi bi-calendar3"></i> 调度管理
+            </h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addScheduleModal">
+                <i class="bi bi-plus-circle"></i> 新建调度
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-md-8">
+                <form class="d-flex gap-2" method="GET">
+                    <input type="text" class="form-control" name="search" placeholder="搜索调度单号、标题..." value="{{ request.args.get('search', '') }}">
+                    <select class="form-select" name="status" style="width: 150px;">
+                        <option value="">全部状态</option>
+                        <option value="pending">待审批</option>
+                        <option value="approved">已批准</option>
+                        <option value="in_progress">进行中</option>
+                        <option value="completed">已完成</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if schedules %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>调度单号</th>
+                        <th>标题</th>
+                        <th>出发时间</th>
+                        <th>预计返回</th>
+                        <th>目的地</th>
+                        <th>状态</th>
+                        <th>是否超时</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr>
+                        <td><strong>{{ schedule.schedule_no }}</strong></td>
+                        <td>{{ schedule.title }}</td>
+                        <td>{{ schedule.start_datetime.strftime('%Y-%m-%d %H:%M') if schedule.start_datetime else '-' }}</td>
+                        <td>{{ schedule.end_datetime.strftime('%Y-%m-%d %H:%M') if schedule.end_datetime else '-' }}</td>
+                        <td>{{ schedule.end_location or '-' }}</td>
+                        <td>
+                            {% if schedule.status == 'pending' %}
+                            <span class="badge bg-warning">待审批</span>
+                            {% elif schedule.status == 'approved' %}
+                            <span class="badge bg-info">已批准</span>
+                            {% elif schedule.status == 'in_progress' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif schedule.status == 'completed' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif schedule.status == 'rejected' %}
+                            <span class="badge bg-danger">已拒绝</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ schedule.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if schedule.is_overdue() %}
+                            <span class="badge bg-danger">是</span>
+                            {% else %}
+                            <span class="badge bg-success">否</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-info" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                {% if schedule.status == 'pending' %}
+                                <button class="btn btn-outline-success" title="批准">
+                                    <i class="bi bi-check2"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" title="拒绝">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                                {% endif %}
+                                {% if schedule.status == 'approved' %}
+                                <button class="btn btn-outline-primary" title="开始">
+                                    <i class="bi bi-play"></i>
+                                </button>
+                                {% endif %}
+                                {% if schedule.status == 'in_progress' %}
+                                <button class="btn btn-outline-success" title="完成">
+                                    <i class="bi bi-stop"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.schedules', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page in pagination.iter_pages() %}
+                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('main.schedules', page=page) }}">{{ page }}</a>
+                </li>
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.schedules', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar3 display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无调度数据</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addScheduleModal">
+                <i class="bi bi-plus-circle"></i> 创建第一个调度
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

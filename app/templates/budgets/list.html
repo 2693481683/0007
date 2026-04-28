@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}预算管理 - 车辆监控系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-6">
+                <i class="bi bi-cash-stack"></i> 预算管理
+            </h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+                <i class="bi bi-plus-circle"></i> 新建预算
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-md-8">
+                <form class="d-flex gap-2" method="GET">
+                    <select class="form-select" name="year" style="width: 120px;">
+                        <option value="">全部年份</option>
+                        <option value="2024">2024</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                    </select>
+                    <select class="form-select" name="type" style="width: 150px;">
+                        <option value="">全部类型</option>
+                        <option value="purchase">采购预算</option>
+                        <option value="maintenance">维保预算</option>
+                        <option value="fuel">燃油预算</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if budgets %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>预算编号</th>
+                        <th>年份</th>
+                        <th>类型</th>
+                        <th>初始金额</th>
+                        <th>已使用</th>
+                        <th>已预留</th>
+                        <th>可用金额</th>
+                        <th>使用率</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in budgets %}
+                    {% set usage_pct = b.usage_percentage * 100 %}
+                    <tr>
+                        <td><strong>{{ b.budget_no }}</strong></td>
+                        <td>{{ b.year }}</td>
+                        <td>{{ b.budget_type }}</td>
+                        <td>¥ {{ '%.2f'|format(b.initial_amount) }}</td>
+                        <td>¥ {{ '%.2f'|format(b.used_amount) }}</td>
+                        <td>¥ {{ '%.2f'|format(b.reserved_amount) }}</td>
+                        <td>
+                            <strong>¥ {{ '%.2f'|format(b.available_amount) }}</strong>
+                        </td>
+                        <td>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar {% if usage_pct >= 95 %}bg-danger{% elif usage_pct >= 90 %}bg-warning{% else %}bg-success{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {{ usage_pct }}%"
+                                     aria-valuenow="{{ usage_pct }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    {{ '%.1f'|format(usage_pct) }}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if usage_pct >= 95 %}
+                            <span class="badge bg-danger">超预算风险</span>
+                            {% elif usage_pct >= 90 %}
+                            <span class="badge bg-warning">预警</span>
+                            {% else %}
+                            <span class="badge bg-success">正常</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-info" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button class="btn btn-outline-warning" title="调整">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.budgets', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page in pagination.iter_pages() %}
+                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('main.budgets', page=page) }}">{{ page }}</a>
+                </li>
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.budgets', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cash-stack display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无预算数据</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+                <i class="bi bi-plus-circle"></i> 创建第一个预算
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

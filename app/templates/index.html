@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 车辆监控系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-6">
+            <i class="bi bi-speedometer2"></i> 系统仪表盘
+        </h1>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card text-bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">车辆总数</h5>
+                        <h2 class="display-4">{{ vehicle_count }}</h2>
+                        <p class="card-text">可用车辆: {{ active_vehicles }}</p>
+                    </div>
+                    <i class="bi bi-truck display-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">部门数量</h5>
+                        <h2 class="display-4">{{ department_count }}</h2>
+                        <p class="card-text">用户数量: {{ user_count }}</p>
+                    </div>
+                    <i class="bi bi-building display-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">待处理事项</h5>
+                        <h2 class="display-4">{{ pending_schedules + pending_repairs + active_maintenances }}</h2>
+                        <p class="card-text">待调度: {{ pending_schedules }}, 待维修: {{ pending_repairs }}</p>
+                    </div>
+                    <i class="bi bi-list-check display-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">未读通知</h5>
+                        <h2 class="display-4">{{ unread_notifications }}</h2>
+                        <p class="card-text">维保提醒: {{ active_maintenances }}</p>
+                    </div>
+                    <i class="bi bi-bell display-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-car-front"></i> 最近添加的车辆</h5>
+                <a href="{{ url_for('main.vehicles') }}" class="btn btn-sm btn-outline-primary">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_vehicles %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>车牌号</th>
+                                <th>品牌型号</th>
+                                <th>状态</th>
+                                <th>里程(km)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for vehicle in recent_vehicles %}
+                            <tr>
+                                <td>{{ vehicle.plate_number }}</td>
+                                <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
+                                <td>
+                                    {% if vehicle.status == 'available' %}
+                                    <span class="badge bg-success">可用</span>
+                                    {% elif vehicle.status == 'in_use' %}
+                                    <span class="badge bg-primary">使用中</span>
+                                    {% elif vehicle.status == 'maintenance' %}
+                                    <span class="badge bg-warning">维保中</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ vehicle.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ vehicle.current_mileage }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted">暂无车辆数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-calendar3"></i> 最近调度</h5>
+                <a href="{{ url_for('main.schedules') }}" class="btn btn-sm btn-outline-primary">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_schedules %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>调度单号</th>
+                                <th>标题</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in recent_schedules %}
+                            <tr>
+                                <td>{{ schedule.schedule_no }}</td>
+                                <td>{{ schedule.title }}</td>
+                                <td>
+                                    {% if schedule.status == 'pending' %}
+                                    <span class="badge bg-warning">待审批</span>
+                                    {% elif schedule.status == 'approved' %}
+                                    <span class="badge bg-info">已批准</span>
+                                    {% elif schedule.status == 'in_progress' %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% elif schedule.status == 'completed' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ schedule.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ schedule.created_at.strftime('%Y-%m-%d %H:%M') if schedule.created_at else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted">暂无调度数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-task"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-plus-circle"></i><br>新增车辆
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-success w-100">
+                            <i class="bi bi-calendar-plus"></i><br>新建调度
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-warning w-100">
+                            <i class="bi bi-wrench"></i><br>维保登记
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-danger w-100">
+                            <i class="bi bi-exclamation-triangle"></i><br>故障报修
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-info w-100">
+                            <i class="bi bi-cash"></i><br>预算申请
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="#" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-clipboard-check"></i><br>资产盘点
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

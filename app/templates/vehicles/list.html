@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}车辆管理 - 车辆监控系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-6">
+                <i class="bi bi-truck"></i> 车辆管理
+            </h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+                <i class="bi bi-plus-circle"></i> 新增车辆
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-md-8">
+                <form class="d-flex gap-2" method="GET">
+                    <input type="text" class="form-control" name="search" placeholder="搜索车牌号、品牌..." value="{{ request.args.get('search', '') }}">
+                    <select class="form-select" name="status" style="width: 150px;">
+                        <option value="">全部状态</option>
+                        <option value="available" {% if request.args.get('status') == 'available' %}selected{% endif %}>可用</option>
+                        <option value="in_use" {% if request.args.get('status') == 'in_use' %}selected{% endif %}>使用中</option>
+                        <option value="maintenance" {% if request.args.get('status') == 'maintenance' %}selected{% endif %}>维保中</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if vehicles %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>车牌号</th>
+                        <th>品牌型号</th>
+                        <th>车辆类型</th>
+                        <th>购买日期</th>
+                        <th>当前里程(km)</th>
+                        <th>状态</th>
+                        <th>需维保</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                    <tr>
+                        <td><strong>{{ vehicle.plate_number }}</strong></td>
+                        <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
+                        <td>{{ vehicle.vehicle_type }}</td>
+                        <td>{{ vehicle.purchase_date.strftime('%Y-%m-%d') if vehicle.purchase_date else '-' }}</td>
+                        <td>{{ vehicle.current_mileage }}</td>
+                        <td>
+                            {% if vehicle.status == 'available' %}
+                            <span class="badge bg-success">可用</span>
+                            {% elif vehicle.status == 'in_use' %}
+                            <span class="badge bg-primary">使用中</span>
+                            {% elif vehicle.status == 'maintenance' %}
+                            <span class="badge bg-warning">维保中</span>
+                            {% elif vehicle.status == 'scrapped' %}
+                            <span class="badge bg-secondary">已报废</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ vehicle.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if vehicle.needs_maintenance() %}
+                            <span class="badge bg-danger">是</span>
+                            {% else %}
+                            <span class="badge bg-success">否</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('main.vehicle_detail', id=vehicle.id) }}" class="btn btn-outline-info" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <button class="btn btn-outline-warning" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.vehicles', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page in pagination.iter_pages() %}
+                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('main.vehicles', page=page) }}">{{ page }}</a>
+                </li>
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.vehicles', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-truck display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无车辆数据</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+                <i class="bi bi-plus-circle"></i> 添加第一辆车
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="addVehicleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> 新增车辆
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addVehicleForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">车牌号 *</label>
+                            <input type="text" class="form-control" name="plate_number" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">车架号(VIN) *</label>
+                            <input type="text" class="form-control" name="vin" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">品牌 *</label>
+                            <input type="text" class="form-control" name="brand" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">型号 *</label>
+                            <input type="text" class="form-control" name="model" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">车辆类型 *</label>
+                            <select class="form-select" name="vehicle_type" required>
+                                <option value="">请选择</option>
+                                <option value="轿车">轿车</option>
+                                <option value="SUV">SUV</option>
+                                <option value="货车">货车</option>
+                                <option value="客车">客车</option>
+                                <option value="特种车辆">特种车辆</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">购买日期 *</label>
+                            <input type="date" class="form-control" name="purchase_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">购买价格 *</label>
+                            <input type="number" class="form-control" name="purchase_price" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">当前里程(km)</label>
+                            <input type="number" class="form-control" name="current_mileage" value="0">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">颜色</label>
+                            <input type="text" class="form-control" name="color">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">燃料类型</label>
+                            <select class="form-select" name="fuel_type">
+                                <option value="">请选择</option>
+                                <option value="汽油">汽油</option>
+                                <option value="柴油">柴油</option>
+                                <option value="电动">电动</option>
+                                <option value="混动">混动</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">发动机号</label>
+                            <input type="text" class="form-control" name="engine_number">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">GPS设备ID</label>
+                            <input type="text" class="form-control" name="gps_device_id">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitVehicle()">
+                    <i class="bi bi-check2"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
