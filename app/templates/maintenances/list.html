@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}维保管理 - 车辆监控系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="display-6">
+                <i class="bi bi-tools"></i> 维保管理
+            </h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMaintenanceModal">
+                <i class="bi bi-plus-circle"></i> 新建维保
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-md-8">
+                <form class="d-flex gap-2" method="GET">
+                    <input type="text" class="form-control" name="search" placeholder="搜索维保单号..." value="{{ request.args.get('search', '') }}">
+                    <select class="form-select" name="status" style="width: 150px;">
+                        <option value="">全部状态</option>
+                        <option value="scheduled">已计划</option>
+                        <option value="in_progress">进行中</option>
+                        <option value="completed">已完成</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if maintenances %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>维保单号</th>
+                        <th>车辆</th>
+                        <th>维保类型</th>
+                        <th>计划日期</th>
+                        <th>实际日期</th>
+                        <th>服务里程</th>
+                        <th>费用</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in maintenances %}
+                    <tr>
+                        <td><strong>{{ m.maintenance_no }}</strong></td>
+                        <td>{{ m.vehicle.plate_number if m.vehicle else '-' }}</td>
+                        <td>{{ m.maintenance_type }}</td>
+                        <td>{{ m.scheduled_date.strftime('%Y-%m-%d') if m.scheduled_date else '-' }}</td>
+                        <td>{{ m.actual_date.strftime('%Y-%m-%d') if m.actual_date else '-' }}</td>
+                        <td>{{ m.mileage_at_service }} km</td>
+                        <td>¥ {{ m.cost or '-' }}</td>
+                        <td>
+                            {% if m.status == 'scheduled' %}
+                            <span class="badge bg-warning">已计划</span>
+                            {% elif m.status == 'in_progress' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif m.status == 'completed' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ m.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-info" title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                {% if m.status == 'scheduled' %}
+                                <button class="btn btn-outline-primary" title="开始">
+                                    <i class="bi bi-play"></i>
+                                </button>
+                                {% endif %}
+                                {% if m.status == 'in_progress' %}
+                                <button class="btn btn-outline-success" title="完成">
+                                    <i class="bi bi-check2"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav>
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.maintenances', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page in pagination.iter_pages() %}
+                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('main.maintenances', page=page) }}">{{ page }}</a>
+                </li>
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.maintenances', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-tools display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无维保数据</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMaintenanceModal">
+                <i class="bi bi-plus-circle"></i> 创建第一个维保
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
